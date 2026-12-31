@@ -42,6 +42,10 @@
 #include "wchar.h"
 #endif
 
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+#endif
+
 #include "common.h"
 #include "heaputl.h"
 #include "int_rtl.h"
@@ -2459,9 +2463,44 @@ striType stri_to_standard_path (const striType stri)
           } /* if */
         } /* for */
       }
+#elif defined __COSMOPOLITAN__
+      if (IsWindows()) {
+        memSizeType pos;
+
+        for (pos = 0; pos < pathLength; pos++) {
+          if (stdPath->mem[pos] == '\\') {
+            stdPath->mem[pos] = (strElemType) '/';
+          } /* if */
+        } /* for */
+      } /* if */
 #endif
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (pathLength >= 2 && stdPath->mem[1] == ':' &&
+          ((stdPath->mem[0] >= 'a' && stdPath->mem[0] <= 'z') ||
+           (stdPath->mem[0] >= 'A' && stdPath->mem[0] <= 'Z'))) {
+        stdPath->mem[1] = (strElemType) tolower((unsigned char) stdPath->mem[0]);
+        stdPath->mem[0] = (strElemType) '/';
+        if (pathLength >= 3) {
+          if (stdPath->mem[2] != '/') {
+            if (unlikely(!ALLOC_STRI_CHECK_SIZE(stdPath, pathLength + 1))) {
+              FREE_STRI2(stri, pathLength);
+            } else {
+              /* Stri points to the old stdPath. */
+              stdPath->mem[0] = stri->mem[0];
+              stdPath->mem[1] = stri->mem[1];
+              stdPath->mem[2] = (strElemType) '/';
+              memcpy(&stdPath->mem[3], &stri->mem[2],
+                     (pathLength - 2) * sizeof(strElemType));
+              FREE_STRI2(stri, pathLength);
+              pathLength++;
+              stdPath->size = pathLength;
+            } /* if */
+          } /* if */
+        } /* if */
+      } /* if */
+#elif defined __COSMOPOLITAN__
+      if (IsWindows() &&
+          pathLength >= 2 && stdPath->mem[1] == ':' &&
           ((stdPath->mem[0] >= 'a' && stdPath->mem[0] <= 'z') ||
            (stdPath->mem[0] >= 'A' && stdPath->mem[0] <= 'Z'))) {
         stdPath->mem[1] = (strElemType) tolower((unsigned char) stdPath->mem[0]);

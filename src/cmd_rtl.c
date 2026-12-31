@@ -72,6 +72,10 @@
 #include "sys/mman.h"
 #endif
 
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+#endif
+
 #include "common.h"
 #include "data_rtl.h"
 #include "os_decls.h"
@@ -4185,6 +4189,13 @@ striType cmdHomeDir (void)
     } /* if */
 #endif
     os_home_dir = os_getenv(home_dir_env_var);
+#ifdef __COSMOPOLITAN__
+    if (os_home_dir == NULL && IsWindows()) {
+      static const os_charType userprofile_env_var[] =
+          {'U', 'S', 'E', 'R', 'P', 'R', 'O', 'F', 'I', 'L', 'E', 0};
+      os_home_dir = os_getenv(userprofile_env_var);
+    } /* if */
+#endif
     logMessage(printf("os_getenv(\"" FMT_S_OS "\") returns: " FMT_S_OS "\n",
                       home_dir_env_var, os_home_dir););
     if (unlikely(os_home_dir == NULL)) {

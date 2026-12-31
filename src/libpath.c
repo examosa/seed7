@@ -50,6 +50,11 @@
 #define EXTERN
 #include "libpath.h"
 
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+__static_yoink("zipos");
+__static_yoink("lib/seed7_05.s7i");
+#endif
 
 static rtlArrayType lib_path;
 

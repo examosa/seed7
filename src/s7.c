@@ -448,7 +448,9 @@ int main (int argc, char **argv)
           } else {
             setupFloat();
             setupBig();
+#ifndef __COSMOPOLITAN__
             drawInit();
+#endif
             logMessage(printf("sourceFileArgument: \"%s\"\n",
                               striAsUnquotedCStri(option.sourceFileArgument)););
             logMessage(printf("protFileName: \"%s\"\n",

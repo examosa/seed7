@@ -38,6 +38,9 @@
 #include "string.h"
 #include "dlfcn.h"
 #include "errno.h"
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+#endif
 
 #include "common.h"
 #include "dll_drv.h"
@@ -55,6 +58,15 @@ void *dllOpen (const char *dllName)
 
   /* dllOpen */
     logFunction(printf("dllOpen(\"%s\")\n", dllName););
+#ifdef __COSMOPOLITAN__
+    aDll = cosmo_dlopen(dllName, RTLD_LAZY);
+    logErrorIfTrue(aDll == NULL,
+                   {
+                     printf("dllOpen: cosmo_dlopen(\"%s\", RTLD_LAZY) failed:\n"
+                            "errno=%d\nerror: %s\n%s\n",
+                            dllName, errno, strerror(errno), cosmo_dlerror());
+                   });
+#else
     aDll = dlopen(dllName, RTLD_LAZY);
     logErrorIfTrue(aDll == NULL,
                    {
@@ -62,6 +74,7 @@ void *dllOpen (const char *dllName)
                             "errno=%d\nerror: %s\n%s\n",
                             dllName, errno, strerror(errno), dlerror());
                    });
+#endif
     logFunction(printf("dllOpen(\"%s\") --> " FMT_U_MEM "\n",
                        dllName, (memSizeType) aDll););
     return aDll;
@@ -76,5 +89,10 @@ void *dllOpen (const char *dllName)
 funcPtrType dllFunc (void *dll, const char *symbol)
 
   { /* dllFunc*/
+#ifdef __COSMOPOLITAN__
+    void *sym = cosmo_dlsym(dll, symbol);
+    return sym != NULL ? (funcPtrType) cosmo_dltramp(sym) : NULL;
+#else
     return (funcPtrType) dlsym(dll, symbol);
+#endif
   } /* dllFunc */

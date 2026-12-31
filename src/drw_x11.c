@@ -43,6 +43,9 @@
 #include "float.h"
 #include "limits.h"
 #include "unistd.h"
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+#endif
 
 #undef WITH_XSHAPE_EXTENSION
 
@@ -548,7 +551,11 @@ void drawInit (void)
     if (emptyWindow == NULL) {
       emptyWindow = generateEmptyWindow();
     } /* if */
+#ifdef __COSMOPOLITAN__
+    if (!IsWindows() && getenv("DISPLAY") != NULL && findX11Dll()) {
+#else
     if (findX11Dll()) {
+#endif
       /* After linking with a profiling standard library the function */
       /* XOpenDisplay deadlocked. Be careful to avoid this situation. */
       mydisplay = XOpenDisplay(NULL);

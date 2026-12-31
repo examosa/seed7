@@ -62,6 +62,10 @@
 #include "pwd.h"
 #endif
 
+#ifdef __COSMOPOLITAN__
+#include "cosmo.h"
+#endif
+
 #include "common.h"
 #include "data_rtl.h"
 #include "os_decls.h"
@@ -170,6 +174,16 @@ striType getExecutablePath (const const_striType arg_0)
 
   /* getExecutablePath */
     logFunction(printf("getExecutablePath(\"%s\")\n", striAsUnquotedCStri(arg_0)););
+#ifdef __COSMOPOLITAN__
+    {
+      const char *progPath = GetProgramExecutableName();
+      if (progPath != NULL && progPath[0] != '\0') {
+        executablePath = cp_from_os_path(progPath, &err_info);
+      } /* if */
+    }
+    if (executablePath == NULL) {
+      err_info = OKAY_NO_ERROR;
+#endif
 #if HAS_SYMBOLIC_LINKS
     procSelfExe = CSTRI_LITERAL_TO_STRI("/proc/self/exe");
     if (likely(procSelfExe != NULL)) {
@@ -217,6 +231,9 @@ striType getExecutablePath (const const_striType arg_0)
         } /* if */
       } /* if */
 #if HAS_SYMBOLIC_LINKS
+    } /* if */
+#endif
+#ifdef __COSMOPOLITAN__
     } /* if */
 #endif
     logFunction(printf("getExecutablePath --> \"%s\"\n",

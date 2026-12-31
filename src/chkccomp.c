@@ -11414,6 +11414,11 @@ static void writeReadBufferEmptyMacro (FILE *versionFile)
               FILE_STRUCT_READ_PTR_OFFSET, FILE_STRUCT_READ_END_OFFSET);
       define_read_buffer_empty = macro_buffer;
 #else
+    } else if (compileAndLinkOk("#include<stdio.h>\n#include<stdio_ext.h>\n"
+                                "int main(int argc,char *argv[])\n"
+                                "{FILE*fp;__freadahead(fp)==0;return 0;}\n")) {
+      define_read_buffer_empty = "#include <stdio_ext.h>\n"
+                                 "#define read_buffer_empty(fp) (__freadahead(fp) == 0)";
     } else if (compileAndLinkOk("#include<stdio.h>\n"
                                 "typedef struct {unsigned flags; unsigned char *rpos, *rend;} MY_FILE;\n"
                                 "int main(int argc,char *argv[])\n"

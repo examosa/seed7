@@ -8822,6 +8822,12 @@ const proc: pass_3 (in string: sourcePath, in string: sourceExtension, in progra
       if fileType(objectFile) = FILE_REGULAR then
         removeFile(objectFile);
       end if;
+      if fileType(".aarch64/" & objectFile) = FILE_REGULAR then
+        removeFile(".aarch64/" & objectFile);
+        if length(readDir(".aarch64")) = 0 then
+          removeFile(".aarch64");
+        end if;
+      end if;
       if config.generate_c_plus_plus then
         compile_cmd := ccConf.CPLUSPLUS_COMPILER;
       else
@@ -9025,6 +9031,12 @@ const proc: pass_3 (in string: sourcePath, in string: sourceExtension, in progra
             end if;
             if "-g" not in compilerOptions then
               removeFile(objectFile);
+              if fileType(".aarch64/" & objectFile) = FILE_REGULAR then
+                removeFile(".aarch64/" & objectFile);
+                if length(readDir(".aarch64")) = 0 then
+                  removeFile(".aarch64");
+                end if;
+              end if;
             end if;
           end if;
         end if;

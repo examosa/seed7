@@ -17,6 +17,13 @@ bin/seed7_05.a
 *.obj
 *.lib
 
+# Cosmopolitan
+.aarch64/
+*.aarch64.elf
+*.com.dbg
+bin/s7.com
+bin/s7c.com
+
 # Generated files
 prg/chkexc
 prg/chkfil
@@ -43,6 +50,7 @@ src/levelup
 src/macros
 src/next_lvl
 src/settings.h
+src/vers_cosmo.h
 src/vers_linux.h
 src/vers_osx.h
 src/vers_osxcl.h
