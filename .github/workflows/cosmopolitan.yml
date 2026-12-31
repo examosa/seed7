@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  COSMOCC_VERSION: '5.1.0'
+
 jobs:
   build-cosmopolitan:
     runs-on: ubuntu-latest
@@ -18,43 +21,26 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Cache cosmocc toolchain
         id: cache-cosmocc
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
-          path: /tmp/cosmocc
-          key: cosmocc-5.1.0
+          path: ${{ runner.temp }}/cosmocc
+          key: cosmocc-${{ env.COSMOCC_VERSION }}
 
-      - name: Install cosmocc 5.1.0
+      - name: Install cosmocc
         if: steps.cache-cosmocc.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p /tmp/cosmocc
-          curl -fSL -o /tmp/cosmocc-5.1.0.zip \
-            https://github.com/jart/cosmopolitan/releases/download/5.1.0/cosmocc-5.1.0.zip
-          unzip -q -o /tmp/cosmocc-5.1.0.zip -d /tmp/cosmocc
-          chmod +x /tmp/cosmocc/bin/*
-          rm -f /tmp/cosmocc-5.1.0.zip
+        run: .github/scripts/install_cosmocc.sh "$COSMOCC_VERSION" "$RUNNER_TEMP/cosmocc"
 
       - name: Add cosmocc to PATH
         run: |
-          echo "/tmp/cosmocc/bin" >> "$GITHUB_PATH"
-          /tmp/cosmocc/bin/cosmocc --version
+          echo "$RUNNER_TEMP/cosmocc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/cosmocc/bin/cosmocc" --version
 
       - name: Configure binfmt_misc for APE
-        run: |
-          if [ -d /proc/sys/fs/binfmt_misc ]; then
-            for f in /proc/sys/fs/binfmt_misc/cli /proc/sys/fs/binfmt_misc/wine; do
-              if [ -e "$f" ]; then
-                echo -1 | sudo tee "$f" >/dev/null || true
-              fi
-            done
-            sudo cp /tmp/cosmocc/bin/ape-x86_64.elf /usr/bin/ape
-            sudo chmod +x /usr/bin/ape
-            echo ':APE:M::MZqFpD::/usr/bin/ape:' | sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null || true
-            echo ':APE-jart:M::jartsr::/usr/bin/ape:' | sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null || true
-          fi
+        run: .github/scripts/setup_ape_binfmt.sh "$RUNNER_TEMP/cosmocc/bin/ape-x86_64.elf"
 
       - name: Build Seed7 interpreter and compiler
         run: |
@@ -62,72 +48,16 @@ jobs:
           make -C src -f mk_cosmo.mak -j"$(nproc)" s7
           make -C src -f mk_cosmo.mak s7c
 
-      - name: Verify embedded /zip/lib and self-contained execution
-        run: |
-          python3 - <<'EOF'
-          import zipfile
-
-          for bin_path in ("bin/s7", "bin/s7c"):
-              with zipfile.ZipFile(bin_path) as zf:
-                  s7i = [n for n in zf.namelist() if n.endswith(".s7i")]
-              print(f"{bin_path}: {len(s7i)} embedded .s7i files")
-              assert "lib/seed7_05.s7i" in s7i, f"lib/seed7_05.s7i missing from {bin_path}"
-              assert len(s7i) > 200, f"expected >200 .s7i files in {bin_path}, got {len(s7i)}"
-          EOF
-
-          TEST_DIR="$(mktemp -d)"
-          trap 'rm -rf "$TEST_DIR"' EXIT
-          cp bin/s7 "$TEST_DIR/s7.com"
-          cp prg/hello.sd7 prg/chkint.sd7 "$TEST_DIR/"
-          cat > "$TEST_DIR/test_zip.sd7" <<'EOF'
-          $ include "seed7_05.s7i";
-            include "stdio.s7i";
-            include "osfiles.s7i";
-            include "progs.s7i";
-
-          const proc: main is func
-            local
-              var array string: entries is 0 times "";
-              var program: prog is program.value;
-              var string: src is "";
-            begin
-              entries := readDir("/zip/lib");
-              writeln("readDir(/zip/lib) count: " <& length(entries));
-              if length(entries) <= 200 then
-                exit(1);
-              end if;
-              if fileType("/zip/lib/seed7_05.s7i") <> FILE_REGULAR then
-                exit(1);
-              end if;
-              src := "$ include \"seed7_05.s7i\";\n  include \"stdio.s7i\";\nconst proc: main is func\nbegin\n  writeln(\"DYNAMIC_OK: \" <& 21 * 2);\nend func;\n";
-              prog := parseStri(src);
-              if errorCount(prog) <> 0 then
-                exit(1);
-              end if;
-              execute(prog);
-            end func;
-          EOF
-          (
-            cd "$TEST_DIR"
-            env -u SEED7_LIBRARY ./s7.com -q hello.sd7
-            env -u SEED7_LIBRARY ./s7.com -q chkint.sd7 > /dev/null
-            env -u SEED7_LIBRARY ./s7.com -q test_zip.sd7
-          )
-
       - name: Run Seed7 minimal test suite
         run: make -C src -f mk_cosmo.mak minimal_test
 
-      - name: Package APE executables
-        run: |
-          mkdir -p dist
-          cp bin/s7 dist/s7.com
-          cp bin/s7c dist/s7c.com
-          ls -lh dist/
+      - name: Verify embedded /zip/lib, self-contained execution, and APE integrity
+        run: .github/scripts/verify_self_contained.sh
 
       - name: Upload Cosmopolitan APE artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: seed7-cosmopolitan-ape
           path: |
-            dist/s7.com
-            dist/s7c.com
+            bin/s7.com
+            bin/s7c.com

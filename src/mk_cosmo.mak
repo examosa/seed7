@@ -90,13 +90,15 @@ s7c: ../bin/s7c ../prg/s7c
 
 ../bin/s7: levelup next_lvl $(OBJ) $(ALL_S7_LIBS)
 	$(CC) $(LDFLAGS) $(OBJ) $(ALL_S7_LIBS) $(ALL_SYSTEM_LIBS) -o ../bin/s7
+	cp -p ../bin/s7 ../bin/s7.com
 	rm next_lvl
 
 ../prg/s7:
 	ln -sf ../bin/s7 ../prg/s7
 
 ../bin/s7c: ../prg/s7c
-	cp -p ../prg/s7c ../bin
+	cp -p ../prg/s7c ../bin/s7c
+	cp -p ../prg/s7c ../bin/s7c.com
 
 ../prg/s7c: ../prg/s7c.sd7 $(ALL_S7_LIBS)
 	../bin/s7 -l ../lib ../prg/s7c -l ../lib -b ../bin -O2 ../prg/s7c

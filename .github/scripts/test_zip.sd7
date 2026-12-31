@@ -1,0 +1,42 @@
+$ include "seed7_05.s7i";
+  include "stdio.s7i";
+  include "osfiles.s7i";
+  include "progs.s7i";
+
+const string: DYNAMIC_PROGRAM_SRC is
+  "$ include \"seed7_05.s7i\";\n" &
+  "  include \"stdio.s7i\";\n" &
+  "const proc: main is func\n" &
+  "  begin\n" &
+  "    writeln(\"DYNAMIC_OK: \" <& 21 * 2);\n" &
+  "  end func;\n";
+
+const proc: main is func
+  local
+    var array string: libEntries is 0 times "";
+    var array string: compEntries is 0 times "";
+    var program: prog is program.value;
+  begin
+    libEntries := readDir("/zip/lib");
+    writeln("readDir(/zip/lib) count: " <& length(libEntries));
+    if length(libEntries) <= 200 then
+      writeln("*** Expected > 200 entries in /zip/lib");
+      exit(1);
+    end if;
+    compEntries := readDir("/zip/lib/comp");
+    writeln("readDir(/zip/lib/comp) count: " <& length(compEntries));
+    if length(compEntries) <= 40 then
+      writeln("*** Expected > 40 entries in /zip/lib/comp");
+      exit(1);
+    end if;
+    if fileType("/zip/lib/seed7_05.s7i") <> FILE_REGULAR then
+      writeln("*** /zip/lib/seed7_05.s7i is not FILE_REGULAR");
+      exit(1);
+    end if;
+    prog := parseStri(DYNAMIC_PROGRAM_SRC);
+    if errorCount(prog) <> 0 then
+      writeln("*** Dynamic parseStri failed with " <& errorCount(prog) <& " error(s)");
+      exit(1);
+    end if;
+    execute(prog);
+  end func;
